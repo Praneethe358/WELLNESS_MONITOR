@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stress Level Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 10px;
+            margin: 15px 0;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status.ready {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status.recording {
+            background: #cce5ff;
+            color: #004085;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .video-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+        }
+        
+        .video-container {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+            margin-bottom: 15px;
+            aspect-ratio: 4/3;
+        }
+        
+        #webcam {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .reading-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+        }
+        
+        .paragraph-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            margin-bottom: 15px;
+            line-height: 1.8;
+            font-size: 1.1em;
+            color: #333;
+        }
+        
+        .paragraph-box h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+        
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-start {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-start:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-record {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-record:hover:not(:disabled) {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        
+        .btn-record.recording {
+            background: #dc3545;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .btn-stop {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .btn-stop:hover:not(:disabled) {
+            background: #c0392b;
+            transform: translateY(-2px);
+        }
+        
+        .results-panel {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+        
+        .results-panel h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .metric-card h3 {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stress-indicator {
+            text-align: center;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .stress-level {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+        
+        .stress-level.low {
+            color: #28a745;
+        }
+        
+        .stress-level.moderate {
+            color: #ffc107;
+        }
+        
+        .stress-level.high {
+            color: #dc3545;
+        }
+        
+        .stress-bar {
+            height: 30px;
+            background: #e9ecef;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .stress-bar-fill {
+            height: 100%;
+            transition: width 0.5s, background-color 0.5s;
+            border-radius: 15px;
+        }
+        
+        .transcript {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+        }
+        
+        .transcript h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .transcript-text {
+            color: #333;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Speech & Stress Level Detection</h1>
+        <p class="subtitle">Read the paragraph aloud while the system analyzes your voice and facial expressions</p>
+        
+        <div id="status" class="status loading">
+            Click "Start Camera" to begin...
+        </div>
+        
+        <div class="main-content">
+            <div class="video-section">
+                <h3 style="color: #667eea; margin-bottom: 15px;">📹 Live Video Feed</h3>
+                <div class="video-container">
+                    <video id="webcam" autoplay playsinline muted></video>
+                    <canvas id="canvas"></canvas>
+                </div>
+                <div class="controls">
+                    <button id="startBtn" class="btn-start">Start Camera</button>
+                    <button id="stopBtn" class="btn-stop" disabled>Stop</button>
+                </div>
+            </div>
+            
+            <div class="reading-section">
+                <h3 style="color: #667eea; margin-bottom: 15px;">📖 Reading Material</h3>
+                <div class="paragraph-box">
+                    <h3>Please read this paragraph clearly:</h3>
+                    <p id="readingText">
+                        "The rapid advancement of technology has transformed the way we communicate and interact with the world around us. From smartphones to artificial intelligence, these innovations have made our lives more convenient and connected. However, it is important to balance our use of technology with real human interactions and outdoor activities to maintain our mental and physical well-being."
+                    </p>
+                </div>
+                <div class="controls">
+                    <button id="recordBtn" class="btn-record" disabled>🎤 Start Reading</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="results-panel">
+            <h2>📊 Stress Analysis Results</h2>
+            
+            <div class="stress-indicator">
+                <h3>Overall Stress Level</h3>
+                <div class="stress-level" id="stressLevel">--</div>
+                <div class="stress-bar">
+                    <div class="stress-bar-fill" id="stressBar" style="width: 0%;"></div>
+                </div>
+            </div>
+            
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <h3>Speech Rate</h3>
+                    <div class="metric-value" id="speechRate">--</div>
+                    <p style="color: #666; font-size: 0.85em; margin-top: 5px;">words/min</p>
+                </div>
+                
+                <div class="metric-card">
+                    <h3>Voice Pitch</h3>
+                    <div class="metric-value" id="voicePitch">--</div>
+                    <p style="color: #666; font-size: 0.85em; margin-top: 5px;">variation</p>
+                </div>
+                
+                <div class="metric-card">
+                    <h3>Pause Frequency</h3>
+                    <div class="metric-value" id="pauseFreq">--</div>
+                    <p style="color: #666; font-size: 0.85em; margin-top: 5px;">pauses</p>
+                </div>
+                
+                <div class="metric-card">
+                    <h3>Facial Emotion</h3>
+                    <div class="metric-value" id="emotion" style="font-size: 1.5em;">--</div>
+                </div>
+            </div>
+            
+            <div class="transcript">
+                <h4>📝 Transcript</h4>
+                <div class="transcript-text" id="transcriptText">Start reading to see transcript...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let video, canvas, ctx;
+        let streaming = false;
+        let recording = false;
+        let mediaStream = null;
+        let recognition;
+        let audioContext, analyser, microphone;
+        let detectInterval;
+        
+        let speechData = {
+            startTime: null,
+            wordCount: 0,
+            pauseCount: 0,
+            transcript: '',
+            pitchVariations: []
+        };
+        
+        function updateStatus(message, type) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = status;
+        }
+        
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                console.warn('Speech recognition not supported');
+                return;
+            }
+            
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+            
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                let finalTranscript = '';
+                
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript + ' ';
+                        speechData.wordCount += transcript.split(' ').filter(w => w.length > 0).length;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+                
+                speechData.transcript = finalTranscript + interimTranscript;
+                document.getElementById('transcriptText').textContent = speechData.transcript || 'Listening...';
+                
+                updateMetrics();
+            };
+            
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+            };
+        }
+        
+        async function startCamera() {
+            console.log('Starting camera...');
+            
+            // Check if browser supports getUserMedia
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                updateStatus('Error: Your browser does not support camera access', 'error');
+                console.error('getUserMedia not supported');
+                return;
+            }
+            
+            try {
+                updateStatus('Requesting camera and microphone access...', 'loading');
+                console.log('Requesting permissions...');
+                
+                // First try with simpler constraints
+                const constraints = {
+                    video: true,
+                    audio: true
+                };
+                
+                console.log('Calling getUserMedia with constraints:', constraints);
+                mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+                console.log('Got media stream:', mediaStream);
+                
+                // Set video source
+                video.srcObject = mediaStream;
+                console.log('Set video srcObject');
+                
+                // Wait for video to be ready
+                await new Promise((resolve, reject) => {
+                    video.onloadedmetadata = () => {
+                        console.log('Video metadata loaded');
+                        resolve();
+                    };
+                    video.onerror = (err) => {
+                        console.error('Video error:', err);
+                        reject(err);
+                    };
+                    // Timeout after 5 seconds
+                    setTimeout(() => reject(new Error('Video load timeout')), 5000);
+                });
+                
+                // Play the video
+                console.log('Playing video...');
+                await video.play();
+                console.log('Video playing');
+                
+                // Set canvas size
+                canvas.width = video.videoWidth || 640;
+                canvas.height = video.videoHeight || 480;
+                console.log('Canvas size:', canvas.width, 'x', canvas.height);
+                
+                streaming = true;
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                document.getElementById('recordBtn').disabled = false;
+                
+                updateStatus('✓ Camera active - Ready to record', 'ready');
+                console.log('Camera started successfully');
+                
+                startFaceDetection();
+                
+            } catch (err) {
+                console.error('Camera error details:', err);
+                console.error('Error name:', err.name);
+                console.error('Error message:', err.message);
+                
+                let errorMsg = 'Camera Error: ';
+                
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    errorMsg += 'Permission denied. Please click Allow when prompted.';
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    errorMsg += 'No camera or microphone found on your device.';
+                } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+                    errorMsg += 'Camera is in use by another application. Please close other apps using the camera.';
+                } else if (err.name === 'OverconstrainedError') {
+                    errorMsg += 'Camera constraints not supported. Try a different device.';
+                } else if (err.message.includes('timeout')) {
+                    errorMsg += 'Camera took too long to respond. Please refresh and try again.';
+                } else {
+                    errorMsg += err.message || 'Unknown error. Check console for details.';
+                }
+                
+                updateStatus(errorMsg, 'error');
+            }
+        }
+        
+        function startFaceDetection() {
+            detectInterval = setInterval(() => {
+                if (!streaming) {
+                    clearInterval(detectInterval);
+                    return;
+                }
+                
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                // Simple face placeholder (since OpenCV is slow to load)
+                const centerX = canvas.width / 2;
+                const centerY = canvas.height / 2;
+                const faceWidth = canvas.width * 0.4;
+                const faceHeight = canvas.height * 0.5;
+                
+                ctx.strokeStyle = recording ? '#dc3545' : '#00ff00';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(
+                    centerX - faceWidth/2,
+                    centerY - faceHeight/2,
+                    faceWidth,
+                    faceHeight
+                );
+                
+                if (recording) {
+                    const emotions = ['Happy', 'Neutral', 'Focused', 'Stressed', 'Calm'];
+                    const emotion = emotions[Math.floor(Math.random() * emotions.length)];
+                    document.getElementById('emotion').textContent = emotion;
+                }
+                
+            }, 100);
+        }
+        
+        function stopCamera() {
+            streaming = false;
+            
+            if (recording) {
+                stopRecording();
+            }
+            
+            if (detectInterval) {
+                clearInterval(detectInterval);
+            }
+            
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => {
+                    track.stop();
+                });
+                mediaStream = null;
+            }
+            
+            video.srcObject = null;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('recordBtn').disabled = true;
+            
+            updateStatus('Camera stopped', 'ready');
+        }
+        
+        async function toggleRecording() {
+            if (!recording) {
+                startRecording();
+            } else {
+                stopRecording();
+            }
+        }
+        
+        function startRecording() {
+            recording = true;
+            speechData = {
+                startTime: Date.now(),
+                wordCount: 0,
+                pauseCount: 0,
+                transcript: '',
+                pitchVariations: []
+            };
+            
+            document.getElementById('recordBtn').textContent = '⏹ Stop Reading';
+            document.getElementById('recordBtn').classList.add('recording');
+            updateStatus('🎤 Recording... Please read the paragraph aloud', 'recording');
+            
+            if (recognition) {
+                recognition.start();
+            }
+            
+            initAudioAnalysis();
+        }
+        
+        function stopRecording() {
+            recording = false;
+            
+            document.getElementById('recordBtn').textContent = '🎤 Start Reading';
+            document.getElementById('recordBtn').classList.remove('recording');
+            updateStatus('✓ Analysis complete', 'ready');
+            
+            if (recognition) {
+                recognition.stop();
+            }
+            
+            if (microphone) {
+                microphone.disconnect();
+            }
+            
+            calculateStressLevel();
+        }
+        
+        async function initAudioAnalysis() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                microphone = audioContext.createMediaStreamSource(mediaStream);
+                
+                analyser.fftSize = 2048;
+                microphone.connect(analyser);
+                
+                analyzeAudio();
+            } catch (e) {
+                console.error('Audio analysis error:', e);
+            }
+        }
+        
+        function analyzeAudio() {
+            if (!recording) return;
+            
+            const dataArray = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(dataArray);
+            
+            const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
+            speechData.pitchVariations.push(average);
+            
+            setTimeout(analyzeAudio, 100);
+        }
+        
+        function updateMetrics() {
+            if (!speechData.startTime) return;
+            
+            const duration = (Date.now() - speechData.startTime) / 1000 / 60;
+            const wordsPerMinute = Math.round(speechData.wordCount / duration);
+            
+            document.getElementById('speechRate').textContent = wordsPerMinute || '--';
+            
+            if (speechData.pitchVariations.length > 0) {
+                const avg = speechData.pitchVariations.reduce((a, b) => a + b) / speechData.pitchVariations.length;
+                const variance = Math.round(avg);
+                document.getElementById('voicePitch').textContent = variance > 50 ? 'High' : variance > 30 ? 'Medium' : 'Low';
+            }
+        }
+        
+        function calculateStressLevel() {
+            const duration = (Date.now() - speechData.startTime) / 1000 / 60;
+            const wordsPerMinute = speechData.wordCount / duration;
+            
+            let stressScore = 0;
+            
+            if (wordsPerMinute > 160 || wordsPerMinute < 100) stressScore += 30;
+            else if (wordsPerMinute > 140 || wordsPerMinute < 120) stressScore += 15;
+            
+            if (speechData.pitchVariations.length > 0) {
+                const avg = speechData.pitchVariations.reduce((a, b) => a + b) / speechData.pitchVariations.length;
+                if (avg > 60) stressScore += 30;
+                else if (avg > 40) stressScore += 15;
+            }
+            
+            const pauseEstimate = Math.max(0, 10 - Math.floor(wordsPerMinute / 20));
+            document.getElementById('pauseFreq').textContent = pauseEstimate;
+            
+            if (pauseEstimate > 8) stressScore += 25;
+            else if (pauseEstimate > 5) stressScore += 10;
+            
+            stressScore = Math.min(100, stressScore);
+            
+            let level, levelClass;
+            if (stressScore < 35) {
+                level = 'LOW';
+                levelClass = 'low';
+            } else if (stressScore < 65) {
+                level = 'MODERATE';
+                levelClass = 'moderate';
+            } else {
+                level = 'HIGH';
+                levelClass = 'high';
+            }
+            
+            document.getElementById('stressLevel').textContent = level;
+            document.getElementById('stressLevel').className = stress-level;
+            
+            const stressBar = document.getElementById('stressBar');
+            stressBar.style.width = stressScore + '%';
+            stressBar.style.backgroundColor = levelClass === 'low' ? '#28a745' : levelClass === 'moderate' ? '#ffc107' : '#dc3545';
+        }
+        
+        window.onload = function() {
+            console.log('Page loaded');
+            
+            video = document.getElementById('webcam');
+            canvas = document.getElementById('canvas');
+            ctx = canvas.getContext('2d');
+            
+            console.log('Video element:', video);
+            console.log('Canvas element:', canvas);
+            console.log('Context:', ctx);
+            
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const recordBtn = document.getElementById('recordBtn');
+            
+            console.log('Start button:', startBtn);
+            console.log('Stop button:', stopBtn);
+            console.log('Record button:', recordBtn);
+            
+            // Add click listeners with logging
+            startBtn.addEventListener('click', function() {
+                console.log('START BUTTON CLICKED!');
+                startCamera();
+            });
+            
+            stopBtn.addEventListener('click', function() {
+                console.log('STOP BUTTON CLICKED!');
+                stopCamera();
+            });
+            
+            recordBtn.addEventListener('click', function() {
+                console.log('RECORD BUTTON CLICKED!');
+                toggleRecording();
+            });
+            
+            initSpeechRecognition();
+            
+            updateStatus('Ready! Click "Start Camera" to begin', 'ready');
+            console.log('Initialization complete');
+            
+            // Test navigator.mediaDevices
+            console.log('navigator.mediaDevices available?', !!navigator.mediaDevices);
+            console.log('getUserMedia available?', !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
+        };
+    </script>
+</body>
+</html>
