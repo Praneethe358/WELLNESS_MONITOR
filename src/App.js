@@ -25,6 +25,25 @@ const StressDetectionSystem = () => {
   const [currentUserName, setCurrentUserName] = useState('');
   const [showCheckInHistory, setShowCheckInHistory] = useState(false);
 
+  useEffect(() => {
+    try {
+      const savedHistory = window.localStorage.getItem('wellness-check-in-history');
+      if (savedHistory) {
+        setCheckInHistory(JSON.parse(savedHistory));
+      }
+    } catch (error) {
+      console.error('Error reading check-in history:', error);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('wellness-check-in-history', JSON.stringify(checkInHistory));
+    } catch (error) {
+      console.error('Error saving check-in history:', error);
+    }
+  }, [checkInHistory]);
+
   const weeklyTrend = [
     { day: 'Mon', high: 2, moderate: 5, low: 8 },
     { day: 'Tue', high: 3, moderate: 6, low: 7 },
@@ -395,6 +414,7 @@ const StressDetectionSystem = () => {
     };
     
     setCheckInHistory(prev => [newCheckIn, ...prev]);
+    setShowCheckInHistory(true);
     setCheckInStep(prev => prev + 1);
   };
 
@@ -795,6 +815,14 @@ const StressDetectionSystem = () => {
                 Daily Check-in
                 <Zap size={16} className="text-yellow-300" />
               </button>
+
+              <button
+                onClick={() => setShowCheckInHistory(prev => !prev)}
+                className={`px-4 py-3 rounded-xl font-semibold transition-all flex items-center gap-2 ${showCheckInHistory ? 'bg-indigo-600 text-white shadow-lg' : darkMode ? 'bg-gray-700 text-white' : 'bg-gray-100 text-gray-700'}`}
+              >
+                <Calendar size={20} />
+                {showCheckInHistory ? 'Hide History' : 'Check-in History'}
+              </button>
             </div>
           </div>
         </div>
@@ -1109,6 +1137,41 @@ const StressDetectionSystem = () => {
                         Risk assessment
                       </li>
                     </ul>
+                  </div>
+                </div>
+              )}
+
+              {showCheckInHistory && (
+                <div className={`mt-6 rounded-xl p-4 border-2 ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-indigo-100'}`}>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2 font-bold text-lg">
+                      <Calendar className="text-indigo-600" size={20} />
+                      Recent Check-ins
+                    </div>
+                    <span className={`text-xs px-2 py-1 rounded-full ${darkMode ? 'bg-gray-600 text-gray-200' : 'bg-indigo-50 text-indigo-700'}`}>
+                      {checkInHistory.length} saved
+                    </span>
+                  </div>
+
+                  <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+                    {checkInHistory.length > 0 ? checkInHistory.slice(0, 5).map(entry => (
+                      <div key={entry.id} className={`rounded-lg p-3 border ${darkMode ? 'bg-gray-800 border-gray-600' : 'bg-indigo-50 border-indigo-100'}`}>
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <div className={`font-semibold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{entry.userName}</div>
+                          {getStressBadge(entry.riskLevel)}
+                        </div>
+                        <div className={`text-xs mb-2 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                          {entry.date} at {entry.time}
+                        </div>
+                        <div className={`text-sm ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                          Score {entry.score} • Mood {entry.emoji}/5 • Sleep {entry.sleep}/10
+                        </div>
+                      </div>
+                    )) : (
+                      <div className={`text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                        Complete a check-in to see your recent entries here.
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
