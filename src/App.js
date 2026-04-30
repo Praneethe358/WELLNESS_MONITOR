@@ -344,7 +344,7 @@ const StressDetectionSystem = () => {
     if (highScore >= 3) return 'high';
     if (moderateScore >= 4 || highScore > 0) return 'moderate';
     if (moderateScore > 0) return 'low';
-    return 'normal';
+    return 'low';
   };
 
   const handleResponse = (questionId, value) => {
@@ -1012,7 +1012,7 @@ const StressDetectionSystem = () => {
                     <MessageCircle size={16} />
                     {post.replies}
                   </div>
-                  {post.stressLevel !== 'normal' && (
+                  {post.stressLevel !== 'low' && (
                     <div className="ml-auto flex items-center gap-2 text-indigo-600 font-semibold">
                       <Sparkles size={16} />
                       <span>Resources available</span>
@@ -1043,7 +1043,7 @@ const StressDetectionSystem = () => {
                     )}
                   </div>
 
-                  {selectedPost.stressLevel !== 'normal' && (
+                  {selectedPost.stressLevel !== 'low' && (
                     <div className="space-y-4">
                       {getRecommendations(selectedPost.stressLevel).map((resource, idx) => (
                         <div key={idx} className={`border-2 rounded-xl p-4 ${darkMode ? 'bg-gray-700 border-gray-600 hover:bg-gray-650' : 'hover:bg-gray-50'} transition-all transform hover:scale-105`}>
