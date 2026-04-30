@@ -477,6 +477,14 @@ const StressDetectionSystem = () => {
     return matchesFilter && matchesSearch;
   });
 
+  const recentCheckIns = checkInHistory.slice(0, 5);
+  const historySummary = recentCheckIns.length > 0 ? {
+    averageMood: (recentCheckIns.reduce((sum, entry) => sum + (entry.emoji || 0), 0) / recentCheckIns.length).toFixed(1),
+    averageSleep: (recentCheckIns.reduce((sum, entry) => sum + (entry.sleep || 0), 0) / recentCheckIns.length).toFixed(1),
+    latestRisk: recentCheckIns[0].riskLevel,
+    latestName: recentCheckIns[0].userName
+  } : null;
+
   if (currentView === 'checkin') {
     const currentQuestion = checkInQuestions[checkInStep];
     
@@ -895,6 +903,50 @@ const StressDetectionSystem = () => {
             </div>
           </div>
         </div>
+
+        {historySummary && (
+          <div className={`${darkMode ? 'bg-gray-800' : 'bg-white'} rounded-2xl shadow-lg p-6 mb-6 border-2 ${darkMode ? 'border-gray-700' : 'border-indigo-100'}`}>
+            <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <Activity className="text-indigo-600" size={22} />
+                  <h2 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>Wellness Snapshot</h2>
+                </div>
+                <p className={darkMode ? 'text-gray-400' : 'text-gray-600'}>A quick summary of your most recent saved check-ins.</p>
+              </div>
+
+              <button
+                onClick={() => setShowCheckInHistory(true)}
+                className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition-all flex items-center gap-2"
+              >
+                <Calendar size={18} />
+                Open History
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className={`${darkMode ? 'bg-gray-700' : 'bg-indigo-50'} rounded-xl p-4`}>
+                <div className={`text-xs uppercase tracking-wide mb-2 ${darkMode ? 'text-gray-400' : 'text-indigo-700'}`}>Latest Entry</div>
+                <div className={`font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>{historySummary.latestName}</div>
+                <div className={`text-sm mt-1 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>{recentCheckIns[0].date} at {recentCheckIns[0].time}</div>
+              </div>
+
+              <div className={`${darkMode ? 'bg-gray-700' : 'bg-green-50'} rounded-xl p-4`}>
+                <div className={`text-xs uppercase tracking-wide mb-2 ${darkMode ? 'text-gray-400' : 'text-green-700'}`}>Average Mood</div>
+                <div className={`font-bold text-2xl ${darkMode ? 'text-white' : 'text-green-700'}`}>{historySummary.averageMood}/5</div>
+                <div className={`text-sm mt-1 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>Across the last 5 check-ins</div>
+              </div>
+
+              <div className={`${darkMode ? 'bg-gray-700' : 'bg-yellow-50'} rounded-xl p-4`}>
+                <div className={`text-xs uppercase tracking-wide mb-2 ${darkMode ? 'text-gray-400' : 'text-yellow-700'}`}>Average Sleep</div>
+                <div className={`font-bold text-2xl ${darkMode ? 'text-white' : 'text-yellow-700'}`}>{historySummary.averageSleep}/10</div>
+                <div className={`text-sm mt-1 ${darkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                  Latest risk: {historySummary.latestRisk.toUpperCase()}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className={`${darkMode ? 'bg-gray-800' : 'bg-white'} rounded-2xl shadow-lg p-6 mb-6`}>
           <div className="flex items-center justify-between mb-4 flex-wrap gap-4">
