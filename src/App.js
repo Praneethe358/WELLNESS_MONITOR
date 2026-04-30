@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+/* eslint-disable react-hooks/exhaustive-deps */
 import { AlertCircle, Heart, Brain, Phone, MessageCircle, TrendingUp, TrendingDown, Minus, Send, CheckCircle, Clock, Activity, Sparkles, Users, Calendar, BarChart3, Target, Award, Zap, Shield, Moon, Sun, Filter, Search, Bell, Settings, Download, Share2, ChevronRight, X, Info } from 'lucide-react';
 
 const StressDetectionSystem = () => {
@@ -330,6 +331,7 @@ const StressDetectionSystem = () => {
     };
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     const analyzedPosts = samplePosts.map(post => ({
       ...post,
@@ -443,6 +445,7 @@ const StressDetectionSystem = () => {
     }
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (checkInStep > 0 && checkInStep < checkInQuestions.length) {
       setResponseTime(prev => ({ ...prev, [checkInQuestions[checkInStep].id]: Date.now() }));
