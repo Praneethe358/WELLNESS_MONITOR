@@ -418,6 +418,31 @@ const StressDetectionSystem = () => {
     setCheckInStep(prev => prev + 1);
   };
 
+  const exportCheckInHistory = () => {
+    if (checkInHistory.length === 0) {
+      return;
+    }
+
+    const blob = new Blob([JSON.stringify(checkInHistory, null, 2)], { type: 'application/json' });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = `wellness-check-ins-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+
+    window.URL.revokeObjectURL(url);
+  };
+
+  const clearCheckInHistory = () => {
+    const confirmed = window.confirm('Clear all saved check-in history?');
+
+    if (confirmed) {
+      setCheckInHistory([]);
+      setShowCheckInHistory(false);
+    }
+  };
+
   useEffect(() => {
     if (checkInStep > 0 && checkInStep < checkInQuestions.length) {
       setResponseTime(prev => ({ ...prev, [checkInQuestions[checkInStep].id]: Date.now() }));
@@ -882,6 +907,11 @@ const StressDetectionSystem = () => {
             </button>
             
             <div className="flex gap-2 flex-wrap">
+              <div className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold ${darkMode ? 'bg-gray-700 text-gray-200' : 'bg-gray-100 text-gray-600'}`}>
+                <Filter size={16} />
+                Post Filters
+              </div>
+
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
                 <input
@@ -1143,14 +1173,32 @@ const StressDetectionSystem = () => {
 
               {showCheckInHistory && (
                 <div className={`mt-6 rounded-xl p-4 border-2 ${darkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-indigo-100'}`}>
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
                     <div className="flex items-center gap-2 font-bold text-lg">
-                      <Calendar className="text-indigo-600" size={20} />
-                      Recent Check-ins
+                      <Settings className="text-indigo-600" size={20} />
+                      History Tools
                     </div>
-                    <span className={`text-xs px-2 py-1 rounded-full ${darkMode ? 'bg-gray-600 text-gray-200' : 'bg-indigo-50 text-indigo-700'}`}>
-                      {checkInHistory.length} saved
-                    </span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`text-xs px-2 py-1 rounded-full ${darkMode ? 'bg-gray-600 text-gray-200' : 'bg-indigo-50 text-indigo-700'}`}>
+                        {checkInHistory.length} saved
+                      </span>
+                      <button
+                        onClick={exportCheckInHistory}
+                        disabled={checkInHistory.length === 0}
+                        className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${checkInHistory.length === 0 ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}
+                      >
+                        <Download size={14} />
+                        Export
+                      </button>
+                      <button
+                        onClick={clearCheckInHistory}
+                        disabled={checkInHistory.length === 0}
+                        className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${checkInHistory.length === 0 ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-red-600 text-white hover:bg-red-700'}`}
+                      >
+                        <X size={14} />
+                        Clear
+                      </button>
+                    </div>
                   </div>
 
                   <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
